@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isVerifiedTo(userId) { return isVerified() && request.auth.uid == userId; }
+    function isAdmin() { return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // Catch-all deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. User Profiles
+    match /users/{userId} {
+      function isValidUser(data) {
+        return (data.get('displayName', '') is string && data.get('displayName', '').size() <= 100) &&
+               (data.get('photoURL', '') is string && data.get('photoURL', '').size() <= 600) &&
+               (data.get('email', '') is string && data.get('email', '').size() <= 100);
+      }
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin(); 
+      allow create: if isVerifiedTo(userId) && 
+                    incoming().keys().hasAll(['displayName', 'photoURL', 'email', 'uid', 'createdAt', 'updatedAt']) &&
+                    isValidUser(incoming()) &&
+                    incoming().uid == userId &&
+                    incoming().createdAt == request.time &&
+                    incoming().updatedAt == request.time;
+      allow update: if isVerifiedTo(userId) && 
+                    isValidUser(incoming()) &&
+                    incoming().updatedAt == request.time &&
+                    (!incoming().keys().hasAny(['createdAt', 'uid'])) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'email', 'updatedAt', 'xp', 'level', 'rank']);
+    }
+
+    // 3. Tasks
+    match /tasks/{taskId} {
+      function isValidTask(data) {
+        return (data.get('title', '') is string && data.get('title', '').size() <= 256) &&
+               (data.get('priority', 'low') in ['low', 'medium', 'high']) &&
+               (data.get('completed', false) is bool) &&
+               (data.get('points', 0) is number);
+      }
+
+      allow get: if isSignedIn() && (existing().userId == request.auth.uid || request.auth.uid in existing().get('sharedWith', []));
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isVerified() && isValidId(taskId) && 
+                    incoming().keys().hasAll(['title', 'priority', 'userId', 'createdAt', 'updatedAt', 'completed']) &&
+                    isValidTask(incoming()) && 
+                    incoming().userId == request.auth.uid &&
+                    incoming().createdAt == request.time &&
+                    incoming().updatedAt == request.time;
+
+      allow update: if isVerified() && (
+        // Action: Owner Update
+        (existing().userId == request.auth.uid && 
+         isValidTask(incoming()) && 
+         incoming().get('userId', request.auth.uid) == existing().userId &&
+         (!incoming().keys().hasAny(['createdAt'])) &&
+         incoming().updatedAt == request.time) ||
+        // Action: Collaborator Toggle
+        (request.auth.uid in existing().get('sharedWith', []) && 
+         incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) &&
+         incoming().completed is bool &&
+         incoming().updatedAt == request.time)
+      );
+
+      allow delete: if isVerified() && existing().userId == request.auth.uid;
+    }
+
+    // 4. Financial Records
+    match /transactions/{transactionId} {
+      function isValidTransaction(data) {
+        return (data.get('amount', 0) is number) &&
+               (data.get('type', 'expense') in ['income', 'expense']) &&
+               (data.get('category', '') is string && data.get('category', '').size() <= 64);
+      }
+
+      allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerified() && isValidId(transactionId) && 
+                    incoming().keys().hasAll(['amount', 'type', 'category', 'date', 'userId', 'createdAt']) &&
+                    isValidTransaction(incoming()) && 
+                    incoming().userId == request.auth.uid &&
+                    incoming().createdAt == request.time;
+      allow update: if isVerified() && existing().userId == request.auth.uid && 
+                    isValidTransaction(incoming()) &&
+                    (!incoming().keys().hasAny(['createdAt', 'userId'])) &&
+                    incoming().updatedAt == request.time;
+      allow delete: if isVerified() && existing().userId == request.auth.uid;
+    }
+
+    // 5. Grocery Items
+    match /groceries/{itemId} {
+      function isValidGrocery(data) {
+        return data.keys().hasAll(['name', 'bought', 'userId']) &&
+               data.name is string && data.name.size() <= 100 &&
+               data.bought is bool &&
+               data.userId == request.auth.uid;
+      }
+      allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerified() && isValidId(itemId) && isValidGrocery(incoming());
+      allow update: if isVerified() && existing().userId == request.auth.uid && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['bought', 'name', 'quantity']);
+      allow delete: if isVerified() && existing().userId == request.auth.uid;
+    }
+
+    // 6. Notes
+    match /notes/{noteId} {
+      function isValidNote(data) {
+        return (data.get('content', '') is string && data.get('content', '').size() <= 10000);
+      }
+      allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerified() && isValidId(noteId) && 
+                    incoming().keys().hasAll(['content', 'userId', 'createdAt']) &&
+                    isValidNote(incoming()) && 
+                    incoming().userId == request.auth.uid &&
+                    incoming().createdAt == request.time;
+      allow update: if isVerified() && existing().userId == request.auth.uid && 
+                    isValidNote(incoming()) &&
+                    incoming().diff(existing()).affectedKeys().hasAny(['content', 'tags', 'aiSummary', 'insights']) &&
+                    (!incoming().keys().hasAny(['userId', 'createdAt']));
+      allow delete: if isVerified() && existing().userId == request.auth.uid;
+    }
+
+    // 7. Health Logs
+    match /waterLogs/{logId} {
+       allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+       allow create: if isVerified() && isValidId(logId) && incoming().userId == request.auth.uid && incoming().amount is number;
+       allow delete: if isVerified() && existing().userId == request.auth.uid;
+    }
+    match /foodLogs/{logId} {
+       allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+       allow create: if isVerified() && isValidId(logId) && incoming().userId == request.auth.uid && incoming().calories is number;
+       allow delete: if isVerified() && existing().userId == request.auth.uid;
+    }
+
+    // 8. Bills
+    match /bills/{billId} {
+       allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+       allow create: if isVerified() && isValidId(billId) && incoming().userId == request.auth.uid;
+       allow update: if isVerified() && existing().userId == request.auth.uid;
+       allow delete: if isVerified() && existing().userId == request.auth.uid;
+    }
+
+    // 9. Reports
+    match /reports/{reportId} {
+       allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+       allow create: if isVerified() && isValidId(reportId) && incoming().userId == request.auth.uid;
+       allow delete: if isVerified() && existing().userId == request.auth.uid;
+    }
+
+    // 10. Trash
+    match /trash/{trashId} {
+       allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+       allow create: if isVerified() && incoming().userId == request.auth.uid;
+       allow delete: if isVerified() && existing().userId == request.auth.uid;
+    }
+  }
+}

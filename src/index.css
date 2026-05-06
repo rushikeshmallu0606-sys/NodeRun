@@ -1,0 +1,73 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Outfit", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Force dark mode to only use the .dark class */
+@variant dark (&:where(.dark, .dark *));
+
+@utility scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer base {
+  body {
+    @apply antialiased text-slate-800 dark:text-slate-100 bg-[#F8FAFC] dark:bg-slate-950;
+    background-image: radial-gradient(rgba(0,0,0,0.03) 1px, transparent 0);
+    background-size: 24px 24px;
+  }
+  
+  .dark body {
+    background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 0);
+  }
+  
+  /* Selection styling */
+  ::selection {
+    @apply bg-indigo-100 text-indigo-900 dark:bg-indigo-900 dark:text-indigo-100;
+  }
+
+  /* Custom Scrollbar - Premium NodeRun Aesthetic */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-200 dark:bg-slate-800 border-2 border-transparent bg-clip-content rounded-full hover:bg-slate-300 dark:hover:bg-slate-700;
+  }
+}
+
+.tactical-border {
+  @apply border border-slate-100 dark:border-slate-800 shadow-sm shadow-slate-100/50 dark:shadow-none;
+}
+
+.markdown-report h1 { @apply text-2xl font-black mt-6 mb-3 uppercase tracking-tight text-slate-800 dark:text-white first:mt-0; }
+.markdown-report h2 { @apply text-xl font-black mt-5 mb-3 uppercase tracking-tight text-slate-800 dark:text-white; }
+.markdown-report h3 { @apply text-lg font-black mt-4 mb-2 uppercase tracking-tight text-slate-800 dark:text-white; }
+.markdown-report p { @apply mb-4 leading-relaxed opacity-90; }
+.markdown-report ul { @apply list-disc list-inside mb-4 space-y-2; }
+.markdown-report li { @apply opacity-90; }
+.markdown-report strong { @apply font-black text-indigo-600 dark:text-indigo-400; }
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}

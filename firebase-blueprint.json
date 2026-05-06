@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "Task": {
+      "title": "Task",
+      "description": "A task to be completed",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "The title of the task" },
+        "description": { "type": "string", "description": "Details about the task" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"], "description": "Task priority level" },
+        "dueDate": { "type": "string", "format": "date-time", "description": "When the task is due" },
+        "completed": { "type": "boolean", "description": "Whether the task is finished" },
+        "userId": { "type": "string", "description": "The owner of the task" },
+        "reminderAt": { "type": "string", "format": "date-time", "description": "When to show a reminder" },
+        "sharedWith": { "type": "array", "description": "List of user IDs this task is shared with" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["title", "priority", "userId", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Financial Transaction",
+      "description": "An income or expense record",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "number", "description": "The monetary amount" },
+        "type": { "type": "string", "enum": ["income", "expense"], "description": "Type of transaction" },
+        "category": { "type": "string", "description": "Category (e.g., Food, Salary, Rent)" },
+        "date": { "type": "string", "format": "date-time", "description": "Date of transaction" },
+        "description": { "type": "string", "description": "Additional notes" },
+        "userId": { "type": "string", "description": "The owner of the record" }
+      },
+      "required": ["amount", "type", "category", "date", "userId"]
+    },
+    "GroceryItem": {
+      "title": "Grocery Item",
+      "description": "Item in a grocery list",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "quantity": { "type": "string" },
+        "bought": { "type": "boolean" },
+        "userId": { "type": "string" }
+      },
+      "required": ["name", "bought", "userId"]
+    },
+    "Note": {
+      "title": "Note/Idea",
+      "description": "A quick note or idea captured by the user",
+      "type": "object",
+      "properties": {
+        "content": { "type": "string" },
+        "tags": { "type": "array" },
+        "aiSummary": { "type": "string" },
+        "insights": { "type": "array" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["content", "userId", "createdAt"]
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "Public user profile data",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "email": { "type": "string" }
+      },
+      "required": ["displayName", "email"]
+    },
+    "WaterLog": {
+      "title": "Water Intake Log",
+      "description": "Record of water consumption",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "number", "description": "Amount in ml" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" }
+      },
+      "required": ["amount", "timestamp", "userId"]
+    },
+    "FoodLog": {
+      "title": "Food Intake Log",
+      "description": "Record of food consumption and calories",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "calories": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" }
+      },
+      "required": ["name", "calories", "timestamp", "userId"]
+    },
+    "Bill": {
+      "title": "Monthly Bill",
+      "description": "A bill to be paid in the current month",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string", "format": "date" },
+        "paid": { "type": "boolean" },
+        "reminder": { "type": "boolean" },
+        "userId": { "type": "string" }
+      },
+      "required": ["name", "amount", "dueDate", "paid", "reminder", "userId"]
+    },
+    "TrashItem": {
+      "title": "Trashed Item",
+      "description": "An item that has been moved to the recycle bin",
+      "type": "object",
+      "properties": {
+        "originalCollection": { "type": "string", "description": "The collection this item came from" },
+        "originalId": { "type": "string", "description": "The original document ID" },
+        "data": { "type": "object", "description": "The original document data" },
+        "deletedAt": { "type": "string", "format": "date-time", "description": "When it was trashed" },
+        "userId": { "type": "string", "description": "Owner of the item" }
+      },
+      "required": ["originalCollection", "originalId", "data", "deletedAt", "userId"]
+    },
+    "Report": {
+      "title": "Weekly Report",
+      "description": "AI-generated weekly summary and insights",
+      "type": "object",
+      "properties": {
+        "startDate": { "type": "string", "format": "date" },
+        "endDate": { "type": "string", "format": "date" },
+        "summary": { "type": "string" },
+        "workDone": { "type": "string" },
+        "healthSummary": { "type": "string" },
+        "knowledgeGained": { "type": "string" },
+        "ideasSummary": { "type": "string" },
+        "financialAdvice": { "type": "string" },
+        "metrics": { "type": "object" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["startDate", "endDate", "summary", "userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/tasks/{taskId}": { "schema": "Task", "description": "Global tasks" },
+    "/transactions/{transactionId}": { "schema": "Transaction", "description": "Financial records" },
+    "/groceries/{groceryId}": { "schema": "GroceryItem", "description": "Grocery list items" },
+    "/notes/{noteId}": { "schema": "Note", "description": "Ideas and notes" },
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/waterLogs/{logId}": { "schema": "WaterLog", "description": "Hydration tracking" },
+    "/foodLogs/{logId}": { "schema": "FoodLog", "description": "Calorie/Nutrition tracking" },
+    "/bills/{billId}": { "schema": "Bill", "description": "Monthly bill tracker" },
+    "/trash/{itemId}": { "schema": "TrashItem", "description": "Recycle bin items" },
+    "/reports/{reportId}": { "schema": "Report", "description": "Weekly AI reports" }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "NodeRun",
+  "description": "An AI-powered tactical command center for personal life management. Strategically track tasks, finances, health, and research with real-time intelligence and predictive optimization.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": []
+}
