@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { FirebaseProvider, useFirebase, handleFirestoreError, OperationType } from './components/FirebaseProvider';
 import { ThemeProvider, useTheme } from './components/ThemeProvider';
 import { 
@@ -659,6 +660,7 @@ export default function App() {
     <ThemeProvider>
       <FirebaseProvider>
         <AppContent />
+        <SpeedInsights />
       </FirebaseProvider>
     </ThemeProvider>
   );
